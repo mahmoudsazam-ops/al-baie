@@ -4,9 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>برنامج البائع (إدارة التحصيل والمبيعات)</title>
-    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Inter Font -->
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
         body {
@@ -14,26 +12,21 @@
             background-color: #f4f7f6;
         }
         .action-btn {
-            height: 120px; /* Uniform size for main buttons */
+            height: 120px;
             transition: transform 0.1s;
         }
         .action-btn:hover {
             transform: translateY(-2px);
             box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
         }
-        /* Custom colors for transactions */
-        .credit-sale { background-color: #ef4444; } /* Red */
-        .cash-sale { background-color: #f59e0b; } /* Amber/Yellow */
-        .collection { background-color: #10b981; } /* Green */
-        .liability { background-color: #3b82f6; } /* Blue */
-
-        /* Modal styling */
+        .credit-sale { background-color: #ef4444; }
+        .cash-sale { background-color: #f59e0b; }
+        .collection { background-color: #10b981; }
+        .liability { background-color: #3b82f6; }
         .modal {
             z-index: 100;
             background-color: rgba(0, 0, 0, 0.6);
         }
-
-        /* Styling for PDF Export (Print media query) */
         @media print {
             body > #app {
                 max-width: none;
@@ -42,11 +35,9 @@
                 box-shadow: none;
                 height: auto;
             }
-            /* Hide non-report elements */
             header, nav, .hide-on-print, #report-controls, #export-btn, #nav {
                 display: none !important;
             }
-            /* Show report content only */
             #main-content {
                 padding: 0;
                 overflow: visible;
@@ -56,7 +47,7 @@
                 display: block !important;
                 width: 100%;
                 margin: 0;
-                padding: 10mm; /* Add print margin */
+                padding: 10mm;
                 box-shadow: none;
                 border: none;
             }
@@ -64,23 +55,13 @@
     </style>
 </head>
 <body>
-
-    <!-- Main Application Container -->
     <div id="app" class="flex flex-col h-screen max-w-md mx-auto bg-white shadow-xl">
-        
-        <!-- Header -->
         <header class="p-4 bg-teal-600 text-white rounded-b-xl shadow-md hide-on-print">
             <h1 class="text-xl font-black">برنامج البائع</h1>
-            <p id="user-display" class="text-sm mt-1">المستخدم: غير مسجل</p>
+            <p id="user-display" class="text-sm mt-1">جاري التحميل...</p>
         </header>
-
-        <!-- Main Content Area -->
-        <main id="main-content" class="flex-grow p-4 overflow-y-auto">
-            <!-- Content will be rendered here by JavaScript -->
-        </main>
-
-        <!-- Navigation Bar (Footer) -->
-        <nav id="nav" class="flex justify-around items-center border-t border-gray-200 bg-white p-2 shadow-inner sticky bottom-0 hide-on-print">
+        <main id="main-content" class="flex-grow p-4 overflow-y-auto"></main>
+        <nav id="nav" class="flex justify-around items-center border-t border-gray-200 bg-white p-2 shadow-inner sticky bottom-0 hide-on-print" style="display: none;">
             <button onclick="App.setView('home')" class="nav-item">
                 <svg class="w-6 h-6 mx-auto text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-10v10a1 1 0 001 1h3m-10-9v6a1 1 0 001 1h2a1 1 0 001-1v-6m-4 6h.01"></path></svg>
                 <span class="text-xs text-teal-600">الرئيسية</span>
@@ -98,8 +79,6 @@
                 <span class="text-xs text-gray-500">المزيد</span>
             </button>
         </nav>
-        
-        <!-- Lock Screen Modal -->
         <div id="lock-screen" class="fixed inset-0 bg-gray-900 flex items-center justify-center transition-opacity duration-300" style="z-index: 1000; display: none;">
             <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-xs text-center border-t-8 border-teal-500">
                 <h3 class="text-xl font-black mb-4 text-teal-600">التطبيق مغلق</h3>
@@ -109,124 +88,81 @@
                 <p id="unlock-error" class="text-red-500 mt-2 text-sm hidden">كلمة المرور غير صحيحة.</p>
             </div>
         </div>
-
-        <!-- Dynamic Modal Container -->
         <div id="modal-container"></div>
     </div>
 
-    <!-- Firebase SDK Imports -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where, getDocs, setLogLevel, FieldValue, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        // Global variables provided by the environment
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
-        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
-
-        // Initialize Firebase
-        let app, db, auth;
-        let userId = null;
-        
-        // Define global functions needed outside module scope
-        window.query = query;
-        window.collection = collection;
-        window.onSnapshot = onSnapshot;
-        window.addDoc = addDoc;
-        window.doc = doc;
-        window.getDoc = getDoc;
-        window.updateDoc = updateDoc;
-        window.deleteDoc = deleteDoc;
-        window.FieldValue = FieldValue;
-        window.increment = increment; // Expose increment function
-        window.getDocs = getDocs;
-
-        if (Object.keys(firebaseConfig).length > 0) {
-            app = initializeApp(firebaseConfig);
-            db = getFirestore(app);
-            auth = getAuth(app);
-            setLogLevel('Debug'); // Enable Firestore logging
-
-            // Authentication Setup
-            onAuthStateChanged(auth, async (user) => {
-                if (user) {
-                    userId = user.uid;
-                    document.getElementById('user-display').textContent = `المستخدم: ${userId}`;
-                    App.state.userId = userId;
-                    App.isAuthReady = true;
-                    console.log("Firebase Auth Ready. User ID:", userId);
-                    await App.loadSettings(); // Load settings before data
-                    App.loadInitialData(); // Load data after auth is ready
-                } else {
-                    try {
-                        if (initialAuthToken) {
-                            await signInWithCustomToken(auth, initialAuthToken);
-                        } else {
-                            await signInAnonymously(auth);
-                        }
-                    } catch (error) {
-                        console.error("Error during authentication:", error);
-                        App.isAuthReady = true;
-                        App.render();
-                    }
-                }
-            });
-            
-            window.db = db;
-            window.auth = auth;
-        } else {
-            console.error("Firebase configuration is missing. Running in mock mode.");
-            App.isAuthReady = true;
-        }
-
-        window.App = App; // Make App globally accessible
-        window.appId = appId;
-    </script>
+    <!-- Firebase SDK -->
+ <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 
     <script>
-        // --- Core Application Logic ---
+        // تهيئة Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyAfNFufQzfRBd5ehUG5oFcATIrGK6lwN80",
+            authDomain: "al-baie.firebaseapp.com",
+            projectId: "al-baie",
+            storageBucket: "al-baie.firebasestorage.app",
+            messagingSenderId: "426680012439",
+            appId: "1:426680012439:web:875c7bd739a3b6912823d2",
+            measurementId: "G-Y54K5H985S"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+        db.settings({ experimentalForceLongPolling: true });
+        firebase.firestore.setLogLevel('error');
 
+        // جعل المتغيرات متاحة عالميًا
+        window.db = db;
+        window.auth = auth;
+        window.FieldValue = firebase.firestore.FieldValue;
+        window.increment = firebase.firestore.FieldValue.increment;
+        window.collection = db.collection.bind(db);
+        window.query = db.collection.bind(db);
+        window.onSnapshot = (ref, onNext, onError) => ref.onSnapshot(onNext, onError);
+        window.addDoc = (ref, data) => ref.add(data);
+        window.doc = db.doc.bind(db);
+        window.getDoc = (ref) => ref.get();
+        window.updateDoc = (ref, data) => ref.update(data);
+        window.deleteDoc = (ref) => ref.delete();
+        window.getDocs = (ref) => ref.get();
+        window.appId = 'al-baie';
+
+        // --- باقي الكود (App) ---
         const App = {
             state: {
-                view: 'home', // 'home', 'customers', 'reports', 'settings', 'customer-details'
+                view: 'home',
                 userId: null,
                 currentCustomer: null,
                 customers: [],
                 transactions: [],
                 currency: 'جنيه مصري',
-                lockPin: '0000', // Default Pin
+                lockPin: '0000',
                 isLocked: false,
-                userName: '', // New state for user name
-                userPhone: '', // New state for user phone
-                reportType: 'Period', // 'Period' or 'Customer'
-                reportPeriod: 'Today', 
-                reportCustomer: '', // Customer ID for customer report
-                reportDateFrom: '', // For custom date range
-                reportDateTo: '',   // For custom date range
-                reportData: null, 
+                userName: '',
+                userPhone: '',
+                reportType: 'Period',
+                reportPeriod: 'Today',
+                reportCustomer: '',
+                reportDateFrom: '',
+                reportDateTo: '',
+                reportData: null,
                 alertMessage: null,
+                isProfileComplete: false
             },
-            
             isAuthReady: false,
-
-            // Utility function to format currency
             formatCurrency(amount) {
                 return `${Math.abs(amount).toFixed(2)} ${App.state.currency}`;
             },
-            
-            // --- Helper Functions for Dates and Reports ---
             util: {
-                // Returns start and end timestamps for a given period
                 getStartAndEndDates(period, dateFrom, dateTo) {
                     const now = new Date();
                     const start = new Date(now);
                     start.setHours(0, 0, 0, 0);
                     const end = new Date(now);
                     end.setHours(23, 59, 59, 999);
-                    
                     let startDate, endDate;
-
                     if (period === 'Today') {
                         startDate = start;
                         endDate = end;
@@ -242,13 +178,10 @@
                         startDate = new Date(start.getFullYear(), start.getMonth() - 1, 1);
                         endDate = new Date(start.getFullYear(), start.getMonth(), 0, 23, 59, 59, 999);
                     } else if (period === 'LastWeek') {
-                        const day = start.getDay() || 7; // Get current day (1=Sun, 7=Sat)
-                        // Calculate start of last week (assuming week starts Sunday)
+                        const day = start.getDay() || 7;
                         startDate = new Date(start);
                         startDate.setDate(start.getDate() - day - 6);
                         startDate.setHours(0, 0, 0, 0);
-
-                        // Calculate end of last week
                         endDate = new Date(start);
                         endDate.setDate(start.getDate() - day);
                         endDate.setHours(23, 59, 59, 999);
@@ -258,38 +191,27 @@
                         endDate = new Date(dateTo);
                         endDate.setHours(23, 59, 59, 999);
                     } else {
-                        // AllTime
-                        startDate = new Date(0); // Epoch
+                        startDate = new Date(0);
                         endDate = end;
                     }
-                    
                     return { start: startDate.toISOString(), end: endDate.toISOString() };
                 },
-
-                // Get customer name by ID
                 getCustomerName(customerId) {
                     const customer = App.state.customers.find(c => c.id === customerId);
                     return customer ? customer.name : 'عميل محذوف';
                 },
-
-                // Get customer details by ID
                 getCustomerById(customerId) {
                     return App.state.customers.find(c => c.id === customerId);
                 }
             },
-            
-            // --- Database Functions ---
-            
             getCollectionPath(collectionName) {
-                return `artifacts/${appId}/public/data/${collectionName}`;
+                if (!App.state.userId) return null;
+                return `artifacts/${window.appId}/users/${App.state.userId}/${collectionName}`;
             },
-            
             getSettingsDocRef() {
-                 // Store settings privately per user
                 const userId = App.state.userId || 'anonymous';
-                return window.doc(window.db, `artifacts/${appId}/users/${userId}/settings/app_settings`);
+                return window.doc(window.db, `artifacts/${window.appId}/users/${userId}/settings/app_settings`);
             },
-            
             async loadSettings() {
                 if (!App.isAuthReady || !window.db) return;
                 try {
@@ -299,16 +221,15 @@
                         App.state.currency = settings.currency || App.state.currency;
                         App.state.lockPin = settings.lockPin || App.state.lockPin;
                         App.state.isLocked = settings.isLocked || App.state.isLocked;
-                        // Load new user data
                         App.state.userName = settings.userName || App.state.userName;
                         App.state.userPhone = settings.userPhone || App.state.userPhone;
+                        App.state.isProfileComplete = !!(App.state.userName && App.state.userPhone);
                     }
                 } catch (e) {
                     console.error("Failed to load settings:", e);
                 }
                 if(App.state.isLocked) App.showLockScreen();
             },
-            
             async saveSettings() {
                 if (!App.state.userId || !window.db) return;
                 try {
@@ -320,182 +241,115 @@
                         userPhone: App.state.userPhone,
                         lastUpdated: new Date().toISOString()
                     }, { merge: true });
+                    App.state.isProfileComplete = !!(App.state.userName && App.state.userPhone);
                 } catch (e) {
                     console.error("Failed to save settings:", e);
                     App.showError("فشل حفظ الإعدادات.");
                 }
             },
-            
             loadInitialData() {
                 if (!App.isAuthReady || !window.db) return;
-
-                // 1. Subscribe to Customers
-                const customersQuery = window.query(window.collection(window.db, App.getCollectionPath('customers')));
-                window.onSnapshot(customersQuery, (snapshot) => {
+                const customersRef = window.collection(window.db, App.getCollectionPath('customers'));
+                window.onSnapshot(customersRef, (snapshot) => {
                     const customers = [];
                     snapshot.forEach(doc => {
                         customers.push({ id: doc.id, ...doc.data() });
                     });
                     App.state.customers = customers;
-                    App.render(); 
-                    console.log("Customers updated:", customers.length);
+                    App.render();
                 }, (error) => {
                     console.error("Error listening to customers:", error);
                 });
-
-                // 2. Subscribe to Transactions
-                const transactionsQuery = window.query(window.collection(window.db, App.getCollectionPath('transactions')));
-                window.onSnapshot(transactionsQuery, (snapshot) => {
+                const transactionsRef = window.collection(window.db, App.getCollectionPath('transactions'));
+                window.onSnapshot(transactionsRef, (snapshot) => {
                     const transactions = [];
                     snapshot.forEach(doc => {
                         transactions.push({ id: doc.id, ...doc.data() });
                     });
                     App.state.transactions = transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
-                    
                     if (App.state.view === 'reports' || App.state.view === 'customer-details') {
                         App.updateReportData();
                     }
-                    
-                    App.render(); 
-                    console.log("Transactions updated:", transactions.length);
+                    App.render();
                 }, (error) => {
                     console.error("Error listening to transactions:", error);
                 });
             },
-            
-            async deleteAllData(pin) {
+            async deleteAllData(type, pin) {
                 if (pin !== App.state.lockPin) return App.showError("كلمة المرور غير صحيحة.");
-                
                 try {
                     App.hideModal();
-                    App.showAlert('warning', 'جاري حذف جميع البيانات، يرجى الانتظار...');
-
-                    // Delete all transactions (batch delete is not supported in simple imports, so loop and delete)
-                    const transactionsRef = window.collection(window.db, App.getCollectionPath('transactions'));
-                    const transactionsSnapshot = await window.getDocs(transactionsRef);
-                    const transactionDeletes = transactionsSnapshot.docs.map(doc => window.deleteDoc(doc.ref));
-
-                    // Delete all customers
-                    const customersRef = window.collection(window.db, App.getCollectionPath('customers'));
-                    const customersSnapshot = await window.getDocs(customersRef);
-                    const customerDeletes = customersSnapshot.docs.map(doc => window.deleteDoc(doc.ref));
-                    
-                    await Promise.all([...transactionDeletes, ...customerDeletes]);
-                    
-                    App.showAlert('success', 'تم حذف جميع العملاء والمعاملات بنجاح. سيتم تحديث الشاشة قريباً.');
-                } catch (e) {
-                    console.error("Error deleting all data:", e);
-                    App.showError("فشل حذف جميع البيانات.");
-                }
-            },
-
-            // --- Reporting Logic ---
-
-            generateReport(period, customerId = null, dateFrom = null, dateTo = null) {
-                const { start, end } = App.util.getStartAndEndDates(period, dateFrom, dateTo);
-                
-                let filteredTransactions = App.state.transactions.filter(t => {
-                    const transactionDate = t.date;
-                    const inDateRange = transactionDate >= start && transactionDate <= end;
-                    const forCustomer = customerId ? t.customerId === customerId : true;
-                    return inDateRange && forCustomer;
-                });
-
-                // Calculate Totals
-                const totalSales = filteredTransactions
-                    .filter(t => t.type.includes('Sale'))
-                    .reduce((sum, t) => sum + t.amount, 0);
-
-                const totalCollections = filteredTransactions
-                    .filter(t => t.type === 'Collection' || t.type === 'CashSale')
-                    .reduce((sum, t) => sum + t.amount, 0);
-                
-                const netFlow = totalCollections - totalSales;
-
-                return { totalSales, totalCollections, netFlow, filteredTransactions, start, end };
-            },
-            
-            updateReportData() {
-                if (App.state.reportType === 'Period') {
-                    // Ensure dates are used only for CustomRange
-                    const dateFrom = App.state.reportPeriod === 'CustomRange' ? App.state.reportDateFrom : null;
-                    const dateTo = App.state.reportPeriod === 'CustomRange' ? App.state.reportDateTo : null;
-
-                    App.state.reportData = App.generateReport(
-                        App.state.reportPeriod, 
-                        null, 
-                        dateFrom, 
-                        dateTo
-                    );
-                } else if (App.state.reportType === 'Customer' && App.state.reportCustomer) {
-                    // When reporting by customer, use 'AllTime' to get full balance
-                    App.state.reportData = App.generateReport(
-                        'AllTime', 
-                        App.state.reportCustomer
-                    );
-                } else {
-                     App.state.reportData = App.generateReport('Today');
-                }
-                App.render();
-            },
-
-            handleReportChange(type, value) {
-                if (type === 'type') {
-                    App.state.reportType = value;
-                    // Reset period/customer selection when type changes
-                    App.state.reportPeriod = 'Today';
-                    App.state.reportCustomer = '';
-                } else if (type === 'period') {
-                    App.state.reportPeriod = value;
-                    if (value !== 'CustomRange') {
-                        App.state.reportDateFrom = '';
-                        App.state.reportDateTo = '';
+                    App.showAlert('warning', 'جاري الحذف...');
+                    if (type === 'transactions') {
+                        const transactionsRef = window.collection(window.db, App.getCollectionPath('transactions'));
+                        const transactionsSnapshot = await window.getDocs(transactionsRef);
+                        const transactionDeletes = transactionsSnapshot.docs.map(doc => window.deleteDoc(doc.ref));
+                        await Promise.all(transactionDeletes);
+                        App.showAlert('success', 'تم حذف جميع المعاملات بنجاح.');
+                    } else if (type === 'all') {
+                        const transactionsRef = window.collection(window.db, App.getCollectionPath('transactions'));
+                        const transactionsSnapshot = await window.getDocs(transactionsRef);
+                        const transactionDeletes = transactionsSnapshot.docs.map(doc => window.deleteDoc(doc.ref));
+                        const customersRef = window.collection(window.db, App.getCollectionPath('customers'));
+                        const customersSnapshot = await window.getDocs(customersRef);
+                        const customerDeletes = customersSnapshot.docs.map(doc => window.deleteDoc(doc.ref));
+                        await Promise.all([...transactionDeletes, ...customerDeletes]);
+                        App.showAlert('success', 'تم حذف جميع البيانات بنجاح.');
                     }
-                } else if (type === 'customer') {
-                    App.state.reportCustomer = value;
-                } else if (type === 'dateFrom') {
-                    App.state.reportDateFrom = value;
-                } else if (type === 'dateTo') {
-                    App.state.reportDateTo = value;
+                } catch (e) {
+                    console.error("Error deleting ", e);
+                    App.showError("فشل الحذف.");
                 }
-                App.updateReportData();
             },
-
-            // --- Navigation & View Management ---
-
-            setView(viewName, customerId = null) {
-                App.state.view = viewName;
-                App.state.currentCustomer = customerId;
-                if (viewName === 'reports') {
-                    App.updateReportData();
+            checkProfileCompletion() {
+                if (!App.state.isProfileComplete) {
+                    App.showUserProfileModal();
+                    return false;
                 }
+                return true;
+            },
+            showUserProfileModal() {
+                const bodyHtml = `
+                    <p class="mb-4">يرجى إدخال بياناتك الأساسية لاستخدام التطبيق:</p>
+                    <label class="block text-sm font-medium text-gray-700">اسم البائع:</label>
+                    <input type="text" id="user-name" value="${App.state.userName}" placeholder="اسمك الكريم" class="w-full p-3 border border-gray-300 rounded-lg mt-1 mb-3">
+                    <label class="block text-sm font-medium text-gray-700">رقم الهاتف:</label>
+                    <input type="tel" id="user-phone" value="${App.state.userPhone}" placeholder="رقم الهاتف" class="w-full p-3 border border-gray-300 rounded-lg mt-1 mb-3">
+                    <button onclick="App.saveUserProfile()" class="w-full bg-teal-600 text-white font-bold py-3 px-4 rounded-lg mt-5 hover:bg-teal-700 transition">
+                        حفظ البيانات
+                    </button>
+                `;
+                App.showModal('بياناتك الأساسية', bodyHtml);
+            },
+            async saveUserProfile() {
+                const name = document.getElementById('user-name').value.trim();
+                const phone = document.getElementById('user-phone').value.trim();
+                if (!name || !phone) {
+                    App.showError("يرجى إدخال الاسم ورقم الهاتف.");
+                    return;
+                }
+                App.state.userName = name;
+                App.state.userPhone = phone;
+                await App.saveSettings();
+                App.hideModal();
                 App.render();
-                // Scroll to top of content
-                document.getElementById('main-content').scrollTop = 0;
             },
-
-            // --- Customer & Transaction CRUD ---
-            
             async saveCustomer(name, phone, initialBalance, customerId = null) {
-                if (!App.state.userId) return App.showError("الرجاء الانتظار حتى يتم تسجيل الدخول.");
-                
+                if (!App.checkProfileCompletion()) return;
                 const customerData = {
                     name,
                     phone: phone || '',
                     balance: parseFloat(initialBalance) || 0,
                     lastUpdate: new Date().toISOString()
                 };
-
                 try {
                     if (customerId) {
-                        // Update existing customer
                         const customerRef = window.doc(window.db, App.getCollectionPath('customers'), customerId);
                         await window.updateDoc(customerRef, customerData);
-                        App.showAlert('success', 'تم تحديث بيانات العميل بنجاح.');
+                        App.showAlert('success', 'تم تحديث بيانات العميل.');
                     } else {
-                        // Add new customer
                         await window.addDoc(window.collection(window.db, App.getCollectionPath('customers')), customerData);
-                        App.showAlert('success', 'تمت إضافة العميل بنجاح.');
+                        App.showAlert('success', 'تمت إضافة العميل.');
                     }
                     App.hideModal();
                 } catch (e) {
@@ -503,147 +357,46 @@
                     App.showError(`فشل حفظ العميل: ${e.message}`);
                 }
             },
-            
             async saveTransaction(customerId, amount, type, description) {
-                if (!App.state.userId) return App.showError("الرجاء الانتظار حتى يتم تسجيل الدخول.");
-                
+                if (!App.checkProfileCompletion()) return;
                 const amountValue = parseFloat(amount);
                 if (isNaN(amountValue) || amountValue <= 0) return App.showError("المبلغ غير صحيح.");
-                
                 const sign = (type === 'CreditSale' || type === 'Liability') ? 1 : -1;
                 const transactionAmount = amountValue * sign;
-                
                 const transactionData = {
                     customerId,
                     amount: amountValue,
-                    type, // CreditSale, CashSale, Collection, Liability
+                    type,
                     description: description || '',
                     date: new Date().toISOString(),
-                    balanceChange: transactionAmount // The actual change to the customer balance (positive or negative)
+                    balanceChange: transactionAmount
                 };
-
                 try {
-                    // 1. Add Transaction
                     await window.addDoc(window.collection(window.db, App.getCollectionPath('transactions')), transactionData);
-
-                    // 2. Update Customer Balance
                     const customerRef = window.doc(window.db, App.getCollectionPath('customers'), customerId);
                     await window.updateDoc(customerRef, {
                         balance: window.increment(transactionAmount),
                         lastUpdate: new Date().toISOString()
                     });
-
-                    App.showAlert('success', `تم تسجيل عملية ${type} بنجاح.`);
+                    App.showAlert('success', `تم تسجيل ${type}.`);
                     App.hideModal();
-                    App.setView('home'); // Go back to home or customer details
+                    App.setView('home');
                 } catch (e) {
                     console.error("Error saving transaction:", e);
                     App.showError(`فشل حفظ المعاملة: ${e.message}`);
                 }
             },
-            
-            async deleteCustomer(customerId, pin) {
-                if (pin !== App.state.lockPin) return App.showError("كلمة المرور غير صحيحة.");
-
-                try {
-                    // 1. Delete customer document
-                    const customerRef = window.doc(window.db, App.getCollectionPath('customers'), customerId);
-                    await window.deleteDoc(customerRef);
-
-                    // 2. Delete all related transactions (Optional, but good practice for cleanup)
-                    const transactionsRef = window.collection(window.db, App.getCollectionPath('transactions'));
-                    const customerTransactionsQuery = window.query(transactionsRef, window.where('customerId', '==', customerId));
-                    const snapshot = await window.getDocs(customerTransactionsQuery);
-                    
-                    const deletePromises = snapshot.docs.map(doc => window.deleteDoc(doc.ref));
-                    await Promise.all(deletePromises);
-
-                    App.hideModal();
-                    App.showAlert('success', 'تم حذف العميل وجميع معاملاته.');
-                    App.setView('customers');
-                } catch (e) {
-                    console.error("Error deleting customer:", e);
-                    App.showError(`فشل حذف العميل: ${e.message}`);
-                }
-            },
-
-            // --- Modal & Alert Functions ---
-
-            showModal(title, bodyHtml, onConfirm = null) {
-                const modalHtml = `
-                    <div class="modal fixed inset-0 flex items-center justify-center p-4">
-                        <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm p-6">
-                            <h3 class="text-xl font-bold mb-4 border-b pb-2 text-teal-600">${title}</h3>
-                            <div class="modal-body mb-4 text-gray-700">${bodyHtml}</div>
-                            <div class="flex justify-end space-x-2 space-x-reverse">
-                                ${onConfirm ? `<button onclick="App.hideModal(); ${onConfirm}" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition">تأكيد</button>` : ''}
-                                <button onclick="App.hideModal()" class="bg-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-400 transition">إغلاق</button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-                document.getElementById('modal-container').innerHTML = modalHtml;
-            },
-
-            hideModal() {
-                document.getElementById('modal-container').innerHTML = '';
-            },
-
-            showAlert(type, message) {
-                App.state.alertMessage = { type, message };
-                App.render();
-                setTimeout(() => {
-                    App.state.alertMessage = null;
-                    App.render();
-                }, 3000);
-            },
-            
-            showError(message) {
-                App.showAlert('error', message);
-            },
-            
-            // --- Lock Screen Functions ---
-            
-            showLockScreen() {
-                document.getElementById('lock-screen').style.display = 'flex';
-                document.getElementById('nav').classList.add('hidden');
-            },
-            
-            hideLockScreen() {
-                document.getElementById('lock-screen').style.display = 'none';
-                document.getElementById('nav').classList.remove('hidden');
-                document.getElementById('unlock-error').classList.add('hidden');
-                document.getElementById('unlock-pin-input').value = '';
-            },
-
-            attemptUnlock() {
-                const inputPin = document.getElementById('unlock-pin-input').value;
-                if (inputPin === App.state.lockPin) {
-                    App.hideLockScreen();
-                    App.state.isLocked = false;
-                    App.showAlert('success', 'تم فتح التطبيق بنجاح.');
-                } else {
-                    document.getElementById('unlock-error').classList.remove('hidden');
-                }
-            },
-
-            // --- Rendering Logic ---
-
             renderView(viewName) {
                 let html = '';
-
                 if (viewName === 'home') {
-                    // Home View: Action buttons & Recent Transactions
                     const totalBalance = App.state.customers.reduce((sum, c) => sum + (c.balance || 0), 0);
                     const balanceClass = totalBalance >= 0 ? 'text-teal-600' : 'text-red-600';
-
                     html += `
                         <div class="p-2 bg-white rounded-xl shadow-lg mb-6 border-t-4 border-teal-500">
                             <h2 class="text-lg font-bold text-gray-700 mb-1">إجمالي رصيد الديون</h2>
                             <p class="text-4xl font-black ${balanceClass}">${App.formatCurrency(totalBalance)}</p>
                             <p class="text-sm text-gray-500 mt-1">${totalBalance >= 0 ? 'المستحق لك' : 'المستحق عليك'}</p>
                         </div>
-                        
                         <h2 class="text-lg font-bold mb-4 text-gray-800">العمليات السريعة</h2>
                         <div class="grid grid-cols-2 gap-4 mb-8">
                             <button onclick="App.showAddTransactionModal('CreditSale')" class="action-btn credit-sale text-white font-bold p-4 rounded-xl shadow-lg flex flex-col items-center justify-center">
@@ -663,7 +416,6 @@
                                 <span class="mt-2 text-sm md:text-base">دين عليك</span>
                             </button>
                         </div>
-
                         <h2 class="text-lg font-bold mb-3 text-gray-800">آخر 5 معاملات</h2>
                         ${App.state.transactions.slice(0, 5).map(t => `
                             <div class="p-3 mb-2 rounded-lg shadow-sm border ${t.type.includes('Sale') ? 'border-red-300' : 'border-green-300'} bg-white flex justify-between items-center" 
@@ -682,16 +434,13 @@
                         `).join('')}
                     `;
                 } else if (viewName === 'customers') {
-                    // Customers View: List of customers
                     html += `
                         <h2 class="text-2xl font-bold mb-4 text-gray-800">قائمة العملاء (${App.state.customers.length})</h2>
                         <button onclick="App.showAddCustomerModal()" class="w-full bg-teal-600 text-white font-bold py-3 px-4 rounded-xl mb-4 hover:bg-teal-700 transition flex items-center justify-center">
                             <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
                             إضافة عميل جديد
                         </button>
-                        
-                        ${App.state.customers.length === 0 ? '<p class="text-center text-gray-500 mt-10">لا يوجد عملاء حالياً.</p>' : ''}
-
+                        ${App.state.customers.length === 0 ? '<p class="text-center text-gray-500 mt-10">لا يوجد عملاء.</p>' : ''}
                         <ul class="space-y-3">
                             ${App.state.customers.map(c => {
                                 const balanceClass = c.balance >= 0 ? 'text-green-600 bg-green-100' : 'text-red-600 bg-red-100';
@@ -713,16 +462,13 @@
                         </ul>
                     `;
                 } else if (viewName === 'customer-details') {
-                    // Customer Details View
                     const customer = App.util.getCustomerById(App.state.currentCustomer);
                     if (!customer) {
                         html = '<p class="text-center text-red-500 mt-10">العميل غير موجود.</p>';
                         return;
                     }
-
                     const customerTransactions = App.state.transactions.filter(t => t.customerId === customer.id);
                     const balanceClass = customer.balance >= 0 ? 'text-teal-600' : 'text-red-600';
-
                     html += `
                         <div class="flex justify-between items-start mb-4">
                             <h2 class="text-2xl font-bold text-gray-800">${customer.name}</h2>
@@ -736,15 +482,12 @@
                             <p class="text-sm text-gray-500 mt-1">${customer.balance >= 0 ? 'المستحق لك' : 'المستحق عليه'}</p>
                             ${customer.phone ? `<p class="text-sm text-gray-600 mt-2">الهاتف: ${customer.phone}</p>` : ''}
                         </div>
-                        
                         <h3 class="text-lg font-bold mb-3 text-gray-800">سجل المعاملات (${customerTransactions.length})</h3>
                         <div class="grid grid-cols-2 gap-3 mb-4">
                             <button onclick="App.showAddTransactionModal('CreditSale', '${customer.id}')" class="bg-red-500 text-white font-bold p-3 rounded-xl hover:bg-red-600 transition">دين جديد</button>
                             <button onclick="App.showAddTransactionModal('Collection', '${customer.id}')" class="bg-green-500 text-white font-bold p-3 rounded-xl hover:bg-green-600 transition">تحصيل مبلغ</button>
                         </div>
-
-                        ${customerTransactions.length === 0 ? '<p class="text-center text-gray-500 mt-10">لا توجد معاملات لهذا العميل.</p>' : ''}
-
+                        ${customerTransactions.length === 0 ? '<p class="text-center text-gray-500 mt-10">لا توجد معاملات.</p>' : ''}
                         <ul class="space-y-3">
                             ${customerTransactions.map(t => `
                                 <li class="bg-white p-3 rounded-xl shadow-sm border-r-4 ${t.type.includes('Sale') || t.type === 'Liability' ? 'border-red-400' : 'border-green-400'} flex justify-between items-center">
@@ -763,19 +506,12 @@
                                 </li>
                             `).join('')}
                         </ul>
-                        
-                        <button onclick="App.showDeleteCustomerConfirm('${customer.id}', '${customer.name}')" class="w-full mt-6 text-red-500 hover:text-red-700 font-bold py-2 border border-red-300 rounded-xl transition">
-                            حذف العميل نهائياً
-                        </button>
                     `;
-
                 } else if (viewName === 'reports') {
-                    // Reports View
                     const report = App.state.reportData;
                     if (!report) {
                         html = '<p class="text-center text-gray-500 mt-10">جاري تحميل التقرير...</p>';
                     } else {
-                        // Report Controls
                         html += `
                             <h2 class="text-2xl font-bold mb-4 text-gray-800 hide-on-print">تقارير المبيعات والتحصيل</h2>
                             <div id="report-controls" class="bg-white p-4 rounded-xl shadow-lg mb-6 hide-on-print">
@@ -784,363 +520,138 @@
                                     <option value="Period" ${App.state.reportType === 'Period' ? 'selected' : ''}>حسب الفترة الزمنية</option>
                                     <option value="Customer" ${App.state.reportType === 'Customer' ? 'selected' : ''}>حسب العميل</option>
                                 </select>
-                                
                                 ${App.state.reportType === 'Period' ? App.renderPeriodSelector() : App.renderCustomerSelector()}
                             </div>
-                            
                             <button id="export-btn" onclick="window.print()" class="w-full bg-teal-600 text-white font-bold py-3 px-4 rounded-xl mb-6 hover:bg-teal-700 transition hide-on-print">
                                 طباعة/تصدير كـ PDF
                             </button>
-
                             <div id="report-print-area" class="p-4 bg-white rounded-xl shadow-lg">
                                 <h3 class="text-xl font-bold mb-4 text-teal-600 border-b pb-2">ملخص التقرير</h3>
                                 ${App.renderReportSummary(report)}
-                                
                                 <h3 class="text-lg font-bold mt-6 mb-3 text-gray-800">قائمة المعاملات (${report.filteredTransactions.length})</h3>
-                                ${report.filteredTransactions.length === 0 ? '<p class="text-center text-gray-500 mt-4">لا توجد معاملات في هذه الفترة.</p>' : App.renderTransactionList(report.filteredTransactions)}
+                                ${report.filteredTransactions.length === 0 ? '<p class="text-center text-gray-500 mt-4">لا توجد معاملات.</p>' : App.renderTransactionList(report.filteredTransactions)}
                             </div>
                         `;
                     }
                 } else if (viewName === 'settings') {
-                    // Settings View
                     html += `
                         <h2 class="text-2xl font-bold mb-6 text-gray-800">الإعدادات والمزيد</h2>
-                        
-                        <!-- User Information Section -->
                         <div class="bg-white p-5 rounded-xl shadow-lg mb-6 border-t-4 border-teal-500">
                             <h3 class="text-lg font-bold mb-3 text-teal-600">معلومات المستخدم</h3>
-                            
                             <label class="block text-sm font-medium text-gray-700 mt-3">اسم البائع:</label>
                             <input type="text" id="setting-user-name" value="${App.state.userName}" placeholder="اسمك الكريم" class="w-full p-3 border border-gray-300 rounded-lg mt-1 focus:ring-teal-500 focus:border-teal-500">
-                            
                             <label class="block text-sm font-medium text-gray-700 mt-3">رقم الهاتف:</label>
                             <input type="tel" id="setting-user-phone" value="${App.state.userPhone}" placeholder="للتواصل" class="w-full p-3 border border-gray-300 rounded-lg mt-1 focus:ring-teal-500 focus:border-teal-500">
-
                             <label class="block text-sm font-medium text-gray-700 mt-3">العملة:</label>
                             <input type="text" id="setting-currency" value="${App.state.currency}" class="w-full p-3 border border-gray-300 rounded-lg mt-1 focus:ring-teal-500 focus:border-teal-500">
-
                             <button onclick="App.saveUserAndCurrencySettings()" class="w-full bg-teal-600 text-white font-bold py-3 px-4 rounded-xl mt-5 hover:bg-teal-700 transition">
                                 حفظ معلومات المستخدم
                             </button>
                         </div>
-                        
-                        <!-- Security Section -->
                         <div class="bg-white p-5 rounded-xl shadow-lg mb-6">
                             <h3 class="text-lg font-bold mb-3 text-red-600">الأمان</h3>
-                            
                             <label class="block text-sm font-medium text-gray-700 mt-3">كلمة المرور (4 أرقام):</label>
                             <input type="password" id="setting-lock-pin" value="${App.state.lockPin}" maxlength="4" placeholder="••••" class="w-full p-3 text-center text-xl tracking-widest border border-gray-300 rounded-lg mt-1 focus:ring-red-500 focus:border-red-500">
-
                             <div class="flex items-center mt-4">
                                 <input type="checkbox" id="setting-is-locked" ${App.state.isLocked ? 'checked' : ''} class="h-4 w-4 text-red-600 border-gray-300 rounded focus:ring-red-500 ml-2">
-                                <label for="setting-is-locked" class="text-sm font-medium text-gray-700">تفعيل شاشة القفل عند فتح التطبيق</label>
+                                <label for="setting-is-locked" class="text-sm font-medium text-gray-700">تفعيل شاشة القفل</label>
                             </div>
-
                             <button onclick="App.saveSecuritySettings()" class="w-full bg-red-600 text-white font-bold py-3 px-4 rounded-xl mt-5 hover:bg-red-700 transition">
                                 حفظ إعدادات الأمان
                             </button>
-                            
                             <button onclick="App.showDeleteAllConfirm()" class="w-full text-sm text-red-500 hover:text-red-700 font-bold mt-5 py-2 border border-red-300 rounded-xl transition">
-                                حذف جميع البيانات (معاملات وعملاء)
+                                حذف جميع البيانات
                             </button>
                         </div>
-
-                        <!-- System Info -->
-                        <p class="text-xs text-center text-gray-400 mt-8">معرّف التطبيق: ${appId}</p>
+                        <p class="text-xs text-center text-gray-400 mt-8">معرّف التطبيق: ${window.appId}</p>
                     `;
                 }
-
                 document.getElementById('main-content').innerHTML = html;
             },
-            
-            // --- Settings Saving Handlers ---
-            
-            async saveUserAndCurrencySettings() {
-                const userName = document.getElementById('setting-user-name').value.trim();
-                const userPhone = document.getElementById('setting-user-phone').value.trim();
-                const currency = document.getElementById('setting-currency').value.trim();
-                
-                if (!userName) return App.showError("الرجاء إدخال اسم البائع.");
-                if (!currency) return App.showError("الرجاء إدخال اسم العملة.");
-                
-                App.state.userName = userName;
-                App.state.userPhone = userPhone;
-                App.state.currency = currency;
-                
-                await App.saveSettings();
-                App.showAlert('success', 'تم حفظ معلومات المستخدم والعملة بنجاح.');
-                App.render();
-            },
-
-            async saveSecuritySettings() {
-                const lockPin = document.getElementById('setting-lock-pin').value;
-                const isLocked = document.getElementById('setting-is-locked').checked;
-                
-                if (lockPin.length !== 4 || isNaN(parseInt(lockPin))) return App.showError("يجب أن تكون كلمة المرور 4 أرقام.");
-                
-                App.state.lockPin = lockPin;
-                App.state.isLocked = isLocked;
-                
-                await App.saveSettings();
-                App.showAlert('success', 'تم حفظ إعدادات الأمان بنجاح.');
-                App.render();
-            },
-
-
-            // --- Report Rendering Helpers ---
-            
-            renderPeriodSelector() {
-                const periods = [
-                    { value: 'Today', name: 'اليوم' },
-                    { value: 'Yesterday', name: 'الأمس' },
-                    { value: 'CurrentMonth', name: 'الشهر الحالي' },
-                    { value: 'LastMonth', name: 'الشهر الماضي' },
-                    { value: 'LastWeek', name: 'الأسبوع الماضي' },
-                    { value: 'AllTime', name: 'الكل' },
-                    { value: 'CustomRange', name: 'تاريخ مخصص' },
-                ];
-                
-                let html = `
-                    <label class="block text-sm font-medium text-gray-700 mb-2">الفترة الزمنية:</label>
-                    <select onchange="App.handleReportChange('period', this.value)" class="w-full p-2 border border-gray-300 rounded-lg mb-3">
-                        ${periods.map(p => `<option value="${p.value}" ${App.state.reportPeriod === p.value ? 'selected' : ''}>${p.name}</option>`).join('')}
-                    </select>
-                `;
-                
-                if (App.state.reportPeriod === 'CustomRange') {
-                    html += `
-                        <label class="block text-sm font-medium text-gray-700 mt-3">من تاريخ:</label>
-                        <input type="date" value="${App.state.reportDateFrom}" onchange="App.handleReportChange('dateFrom', this.value)" class="w-full p-2 border border-gray-300 rounded-lg mt-1 mb-3">
-                        
-                        <label class="block text-sm font-medium text-gray-700">إلى تاريخ:</label>
-                        <input type="date" value="${App.state.reportDateTo}" onchange="App.handleReportChange('dateTo', this.value)" class="w-full p-2 border border-gray-300 rounded-lg mt-1">
-                    `;
-                }
-                
-                return html;
-            },
-
-            renderCustomerSelector() {
-                 return `
-                    <label class="block text-sm font-medium text-gray-700 mb-2">اختر العميل:</label>
-                    <select onchange="App.handleReportChange('customer', this.value)" class="w-full p-2 border border-gray-300 rounded-lg mb-3">
-                        <option value="">-- اختر عميل --</option>
-                        ${App.state.customers.map(c => `
-                            <option value="${c.id}" ${App.state.reportCustomer === c.id ? 'selected' : ''}>${c.name}</option>
-                        `).join('')}
-                    </select>
-                `;
-            },
-            
-            renderReportSummary(report) {
-                const totalSales = report.totalSales;
-                const totalCollections = report.totalCollections;
-                const netFlow = report.netFlow;
-                let periodTitle = '';
-                if (App.state.reportType === 'Customer' && App.state.reportCustomer) {
-                     periodTitle = `تقرير العميل: ${App.util.getCustomerName(App.state.reportCustomer)}`;
-                } else if (App.state.reportPeriod === 'CustomRange') {
-                    periodTitle = `من ${new Date(App.state.reportDateFrom).toLocaleDateString('ar-EG')} إلى ${new Date(App.state.reportDateTo).toLocaleDateString('ar-EG')}`;
-                } else {
-                    periodTitle = `الفترة: ${App.state.reportPeriod === 'Today' ? 'اليوم' : App.state.reportPeriod === 'Yesterday' ? 'الأمس' : App.state.reportPeriod === 'CurrentMonth' ? 'الشهر الحالي' : App.state.reportPeriod === 'LastMonth' ? 'الشهر الماضي' : App.state.reportPeriod === 'LastWeek' ? 'الأسبوع الماضي' : 'كل الأوقات'}`;
-                }
-
-                return `
-                    <p class="text-sm text-gray-600 mb-4">${periodTitle}</p>
-                    
-                    <div class="grid grid-cols-2 gap-4">
-                        <div class="p-3 rounded-lg bg-red-100 text-red-700">
-                            <p class="text-sm font-medium">إجمالي المبيعات (الآجل والنقدي)</p>
-                            <p class="text-xl font-black">${App.formatCurrency(totalSales)}</p>
-                        </div>
-                        <div class="p-3 rounded-lg bg-green-100 text-green-700">
-                            <p class="text-sm font-medium">إجمالي التحصيلات (والبيع النقدي)</p>
-                            <p class="text-xl font-black">${App.formatCurrency(totalCollections)}</p>
-                        </div>
-                        <div class="col-span-2 p-3 rounded-lg ${netFlow >= 0 ? 'bg-teal-100 text-teal-700' : 'bg-red-100 text-red-700'}">
-                            <p class="text-sm font-medium">صافي التدفق المالي (${netFlow >= 0 ? 'موجب' : 'سالب'})</p>
-                            <p class="text-3xl font-black">${App.formatCurrency(netFlow)}</p>
-                        </div>
-                    </div>
-                `;
-            },
-
-            renderTransactionList(transactions) {
-                return `
-                    <ul class="space-y-2">
-                        ${transactions.map(t => `
-                            <li class="bg-gray-50 p-3 rounded-lg border-r-4 ${t.type.includes('Sale') || t.type === 'Liability' ? 'border-red-400' : 'border-green-400'} flex justify-between items-center text-sm">
-                                <div>
-                                    <p class="font-bold text-gray-800">${App.util.getCustomerName(t.customerId)}</p>
-                                    <p class="text-xs text-gray-500">${new Date(t.date).toLocaleDateString('ar-EG')}</p>
-                                </div>
-                                <div class="text-left">
-                                    <p class="font-bold">
-                                        ${t.type === 'CreditSale' ? 'دين آجل' : t.type === 'CashSale' ? 'بيع نقدي' : t.type === 'Collection' ? 'تحصيل' : 'دين عليك'}
-                                    </p>
-                                    <p class="font-black ${t.type.includes('Sale') || t.type === 'Liability' ? 'text-red-500' : 'text-green-500'}">
-                                        ${App.formatCurrency(t.amount)}
-                                    </p>
-                                </div>
-                            </li>
-                        `).join('')}
-                    </ul>
-                `;
-            },
-            
-            // --- Modal Helpers ---
-            
-            showAddCustomerModal(customerId = null) {
-                const isEdit = !!customerId;
-                let customer = isEdit ? App.util.getCustomerById(customerId) : { name: '', phone: '', balance: 0 };
-                
-                const title = isEdit ? `تعديل بيانات العميل: ${customer.name}` : 'إضافة عميل جديد';
-                const bodyHtml = `
-                    <label class="block text-sm font-medium text-gray-700">اسم العميل:</label>
-                    <input type="text" id="customer-name" value="${customer.name}" placeholder="الاسم المطلوب" class="w-full p-3 border border-gray-300 rounded-lg mt-1 mb-3">
-                    
-                    <label class="block text-sm font-medium text-gray-700">رقم الهاتف (اختياري):</label>
-                    <input type="tel" id="customer-phone" value="${customer.phone}" placeholder="رقم الهاتف" class="w-full p-3 border border-gray-300 rounded-lg mt-1 mb-3">
-                    
-                    ${!isEdit ? `
-                        <label class="block text-sm font-medium text-gray-700">رصيد افتتاحي (اختياري):</label>
-                        <input type="number" id="customer-balance" value="${customer.balance}" placeholder="0" class="w-full p-3 border border-gray-300 rounded-lg mt-1 mb-3">
-                        <p class="text-xs text-gray-500">ادخل رقم موجب (لك) أو سالب (عليك).</p>
-                    ` : ''}
-                    
-                    <button id="modal-submit-btn" onclick="
-                        const name = document.getElementById('customer-name').value;
-                        const phone = document.getElementById('customer-phone').value;
-                        const balance = document.getElementById('customer-balance') ? document.getElementById('customer-balance').value : ${customer.balance};
-                        if(name.trim()) App.saveCustomer(name, phone, balance, ${isEdit ? `'${customerId}'` : 'null'});
-                        else App.showError('الرجاء إدخال اسم العميل.');
-                    " class="w-full bg-teal-600 text-white font-bold py-3 px-4 rounded-lg mt-5 hover:bg-teal-700 transition">
-                        ${isEdit ? 'حفظ التعديلات' : 'إضافة العميل'}
-                    </button>
-                `;
-                App.showModal(title, bodyHtml);
-            },
-            
-            showAddTransactionModal(type, customerId = null) {
-                const transactionTypes = {
-                    'CreditSale': { title: 'تسجيل بيع آجل', balanceSign: '+' },
-                    'CashSale': { title: 'تسجيل بيع نقدي', balanceSign: '-' },
-                    'Collection': { title: 'تسجيل تحصيل نقدية', balanceSign: '-' },
-                    'Liability': { title: 'تسجيل دين عليك', balanceSign: '+' }
-                };
-                
-                const typeInfo = transactionTypes[type];
-                
-                const customersOptions = App.state.customers.map(c => 
-                    `<option value="${c.id}" ${c.id === customerId ? 'selected' : ''}>${c.name} (${App.formatCurrency(c.balance)})</option>`
-                ).join('');
-
-                const bodyHtml = `
-                    ${App.state.customers.length === 0 ? `<p class="text-red-500 mb-3">يجب إضافة عميل أولاً.</p>` : `
-                        <label class="block text-sm font-medium text-gray-700">اختر العميل:</label>
-                        <select id="transaction-customer-id" class="w-full p-3 border border-gray-300 rounded-lg mt-1 mb-3">
-                            ${customersOptions}
-                        </select>
-                    `}
-                    
-                    <label class="block text-sm font-medium text-gray-700">المبلغ (${App.state.currency}):</label>
-                    <input type="number" id="transaction-amount" placeholder="0.00" class="w-full p-3 text-2xl border border-gray-300 rounded-lg mt-1 mb-3">
-                    
-                    <label class="block text-sm font-medium text-gray-700">الملاحظات (اختياري):</label>
-                    <input type="text" id="transaction-description" placeholder="وصف العملية" class="w-full p-3 border border-gray-300 rounded-lg mt-1 mb-3">
-
-                    <p class="text-xs text-gray-500 mt-2">
-                        ملاحظة: هذه العملية ستؤثر على رصيد العميل بـ: <span class="font-bold">${typeInfo.balanceSign}</span> المبلغ.
-                    </p>
-                    
-                    <button id="modal-submit-btn" onclick="
-                        const cId = document.getElementById('transaction-customer-id').value;
-                        const amount = document.getElementById('transaction-amount').value;
-                        const desc = document.getElementById('transaction-description').value;
-                        if(cId && parseFloat(amount) > 0) App.saveTransaction(cId, amount, '${type}', desc);
-                        else App.showError('يرجى التأكد من اختيار العميل وإدخال مبلغ صحيح.');
-                    " class="w-full bg-teal-600 text-white font-bold py-3 px-4 rounded-lg mt-5 hover:bg-teal-700 transition" ${App.state.customers.length === 0 ? 'disabled' : ''}>
-                        تسجيل العملية
-                    </button>
-                `;
-                App.showModal(typeInfo.title, bodyHtml);
-            },
-
-            showDeleteCustomerConfirm(customerId, customerName) {
-                const bodyHtml = `
-                    <p>هل أنت متأكد من حذف العميل: <span class="font-bold text-red-600">${customerName}</span>؟</p>
-                    <p class="mt-2 text-sm text-gray-700">سيتم أيضاً حذف جميع المعاملات المرتبطة به نهائياً.</p>
-                    <label class="block text-sm font-medium text-gray-700 mt-4">أدخل كلمة المرور للتأكيد:</label>
-                    <input type="password" id="delete-pin-input" maxlength="4" placeholder="••••" class="w-full p-3 text-center text-xl tracking-widest border border-gray-300 rounded-lg mt-1 focus:ring-red-500 focus:border-red-500">
-                    <button onclick="
-                        const pin = document.getElementById('delete-pin-input').value;
-                        App.deleteCustomer('${customerId}', pin);
-                    " class="w-full bg-red-600 text-white font-bold py-3 px-4 rounded-lg mt-5 hover:bg-red-700 transition">
-                        تأكيد الحذف
-                    </button>
-                `;
-                App.showModal('تأكيد حذف العميل', bodyHtml);
-            },
-            
             showDeleteAllConfirm() {
                 const bodyHtml = `
-                    <p class="font-bold text-red-600">تحذير: هذه العملية لا يمكن التراجع عنها!</p>
-                    <p class="mt-2 text-sm text-gray-700">سيتم حذف جميع العملاء والمعاملات من قاعدة البيانات.</p>
-                    <label class="block text-sm font-medium text-gray-700 mt-4">أدخل كلمة المرور للتأكيد:</label>
-                    <input type="password" id="delete-all-pin-input" maxlength="4" placeholder="••••" class="w-full p-3 text-center text-xl tracking-widest border border-gray-300 rounded-lg mt-1 focus:ring-red-500 focus:border-red-500">
-                    <button onclick="
-                        const pin = document.getElementById('delete-all-pin-input').value;
-                        App.deleteAllData(pin);
-                    " class="w-full bg-red-600 text-white font-bold py-3 px-4 rounded-lg mt-5 hover:bg-red-700 transition">
-                        تأكيد حذف جميع البيانات
-                    </button>
+                    <p class="font-bold text-red-600">تحذير: لا يمكن التراجع!</p>
+                    <p class="mt-2 text-sm text-gray-700">اختر نوع الحذف:</p>
+                    <button onclick="App.deleteAllData('transactions', '${App.state.lockPin}')" class="w-full mt-3 py-2 bg-yellow-500 text-white rounded-lg">حذف جميع المعاملات فقط</button>
+                    <button onclick="App.deleteAllData('all', '${App.state.lockPin}')" class="w-full mt-2 py-2 bg-red-500 text-white rounded-lg">حذف جميع العملاء والمعاملات</button>
+                    <p class="mt-3 text-sm text-gray-600">سيتم طلب كلمة المرور للتأكيد.</p>
                 `;
                 App.showModal('حذف جميع البيانات', bodyHtml);
             },
-
-            // --- Main Render Function ---
-
+            setView(viewName, customerId = null) {
+                App.state.view = viewName;
+                App.state.currentCustomer = customerId;
+                if (viewName === 'reports') {
+                    App.updateReportData();
+                }
+                App.render();
+                document.getElementById('main-content').scrollTop = 0;
+            },
             render() {
                 if (!App.isAuthReady) {
-                    document.getElementById('main-content').innerHTML = '<p class="text-center text-gray-500 mt-20">جاري الاتصال بقاعدة البيانات...</p>';
+                    document.getElementById('main-content').innerHTML = '<p class="text-center text-gray-500 mt-20">جاري التحميل...</p>';
                     return;
                 }
-                
-                // Render the selected view
                 App.renderView(App.state.view);
-
-                // Render Alert if message exists
-                const alertContainer = document.createElement('div');
-                if (App.state.alertMessage) {
-                    const { type, message } = App.state.alertMessage;
-                    const color = type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-yellow-500';
-                    alertContainer.innerHTML = `
-                        <div class="fixed top-4 left-1/2 transform -translate-x-1/2 p-4 rounded-xl shadow-lg text-white font-bold transition duration-300" style="z-index: 200; ${color}">
-                            ${message}
+            },
+            showAlert(type, message) {
+                App.state.alertMessage = { type, message };
+                App.render();
+                setTimeout(() => {
+                    App.state.alertMessage = null;
+                    App.render();
+                }, 3000);
+            },
+            showError(message) {
+                App.showAlert('error', message);
+            },
+            showModal(title, bodyHtml) {
+                const modalHtml = `
+                    <div class="modal fixed inset-0 flex items-center justify-center p-4">
+                        <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm p-6">
+                            <h3 class="text-xl font-bold mb-4 border-b pb-2 text-teal-600">${title}</h3>
+                            <div class="modal-body mb-4 text-gray-700">${bodyHtml}</div>
+                            <div class="flex justify-end space-x-2 space-x-reverse">
+                                <button onclick="App.hideModal()" class="bg-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-400 transition">إغلاق</button>
+                            </div>
                         </div>
-                    `;
-                }
-                // Append the alert to the body (outside the main app container for stacking)
-                if (document.body.lastChild !== alertContainer) {
-                    document.body.appendChild(alertContainer);
-                }
-                
-                // Clean up previous alerts
-                document.querySelectorAll('body > div:last-child').forEach(el => {
-                     if(el !== alertContainer) el.remove();
+                    </div>
+                `;
+                document.getElementById('modal-container').innerHTML = modalHtml;
+            },
+            hideModal() {
+                document.getElementById('modal-container').innerHTML = '';
+            },
+            initAuth() {
+                auth.onAuthStateChanged(async (user) => {
+                    if (!user) {
+                        try {
+                            const result = await auth.signInAnonymously();
+                            const newUser = result.user;
+                            window.userId = newUser.uid;
+                            App.state.userId = newUser.uid;
+                            document.getElementById('user-display').textContent = "مرحباً!";
+                            App.isAuthReady = true;
+                            App.loadInitialData();
+                            App.loadSettings();
+                        } catch (error) {
+                            console.error("فشل تسجيل الدخول المجهول:", error);
+                            App.showError("فشل الاتصال بقاعدة البيانات.");
+                        }
+                    } else {
+                        window.userId = user.uid;
+                        App.state.userId = user.uid;
+                        document.getElementById('user-display').textContent = "مرحباً!";
+                        App.isAuthReady = true;
+                        App.loadInitialData();
+                        App.loadSettings();
+                    }
                 });
             }
         };
 
-        // Initial rendering on window load
         window.onload = function () {
-            // Check for initial authentication status
-            if (App.isAuthReady) {
-                App.render();
-            } else {
-                // If not ready, the onAuthStateChanged listener will call App.loadInitialData() and App.render()
-                document.getElementById('main-content').innerHTML = '<p class="text-center text-gray-500 mt-20">جاري التحقق من الهوية...</p>';
-            }
+            App.initAuth();
         };
     </script>
 </body>
